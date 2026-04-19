@@ -23,7 +23,7 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("http://localhost:1234", text: $settings.baseURL)
+                    TextField("https://impulsailocalllm.ngrok.dev", text: $settings.baseURL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.URL)

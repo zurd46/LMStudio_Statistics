@@ -35,11 +35,20 @@ final class AppSettings: ObservableObject {
 
     private init() {
         let defaults = UserDefaults.standard
-        self.baseURL = defaults.string(forKey: Keys.baseURL) ?? "http://localhost:1234"
+        self.baseURL = defaults.string(forKey: Keys.baseURL) ?? "https://impulsailocalllm.ngrok.dev"
         let stored = defaults.double(forKey: Keys.refreshInterval)
         self.refreshInterval = stored > 0 ? stored : 3.0
-        self.bearerToken = (try? KeychainHelper.read(service: Keys.keychainService,
-                                                     account: Keys.keychainTokenAccount)) ?? ""
+        let keychainToken = (try? KeychainHelper.read(service: Keys.keychainService,
+                                                      account: Keys.keychainTokenAccount)) ?? ""
+        if keychainToken.isEmpty {
+            let fallback = "sk-lm-AdKehLuj:HHmJ5lABgwMq10hrRgBJ"
+            try? KeychainHelper.save(fallback,
+                                     service: Keys.keychainService,
+                                     account: Keys.keychainTokenAccount)
+            self.bearerToken = fallback
+        } else {
+            self.bearerToken = keychainToken
+        }
     }
 
     var normalizedBaseURL: URL? {
@@ -49,6 +58,9 @@ final class AppSettings: ObservableObject {
             trimmed = "http://" + trimmed
         }
         if trimmed.hasSuffix("/") { trimmed.removeLast() }
+        if trimmed.lowercased().hasSuffix("/v1") {
+            trimmed.removeLast(3)
+        }
         return URL(string: trimmed)
     }
 
