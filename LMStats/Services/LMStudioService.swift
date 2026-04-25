@@ -37,16 +37,28 @@ actor LMStudioService {
     // MARK: - Public endpoints
 
     func fetchEnhancedModels(baseURL: URL, bearerToken: String) async throws -> [LMStudioModel] {
-        let request = try makeRequest(baseURL: baseURL, path: "/api/v0/models", token: bearerToken)
-        let list: LMStudioModelList = try await perform(request)
-        return list.data
+        do {
+            let request = try makeRequest(baseURL: baseURL, path: "/api/v0/models", token: bearerToken)
+            let list: LMStudioModelList = try await perform(request)
+            return list.data
+        } catch LMStudioError.http(404, _) {
+            let request = try makeRequest(baseURL: baseURL, path: "/v1/models", token: bearerToken)
+            let list: LMStudioModelList = try await perform(request)
+            return list.data
+        }
     }
 
     func fetchEnhancedModel(baseURL: URL, bearerToken: String, modelID: String) async throws -> LMStudioModel {
         let escaped = modelID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? modelID
-        let request = try makeRequest(baseURL: baseURL, path: "/api/v0/models/\(escaped)", token: bearerToken)
-        let model: LMStudioModel = try await perform(request)
-        return model
+        do {
+            let request = try makeRequest(baseURL: baseURL, path: "/api/v0/models/\(escaped)", token: bearerToken)
+            let model: LMStudioModel = try await perform(request)
+            return model
+        } catch LMStudioError.http(404, _) {
+            let request = try makeRequest(baseURL: baseURL, path: "/v1/models/\(escaped)", token: bearerToken)
+            let model: LMStudioModel = try await perform(request)
+            return model
+        }
     }
 
     func fetchOpenAIModels(baseURL: URL, bearerToken: String) async throws -> [OpenAIModel] {
@@ -61,7 +73,7 @@ actor LMStudioService {
                         modelID: String,
                         prompt: String = "Say hi in one short sentence.",
                         maxTokens: Int = 24) async throws -> ChatCompletionResponse {
-        var request = try makeRequest(baseURL: baseURL, path: "/api/v0/chat/completions", token: bearerToken)
+        var request = try makeRequest(baseURL: baseURL, path: "/v1/chat/completions", token: bearerToken)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
 

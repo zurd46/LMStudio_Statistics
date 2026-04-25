@@ -41,7 +41,7 @@ final class AppSettings: ObservableObject {
         let keychainToken = (try? KeychainHelper.read(service: Keys.keychainService,
                                                       account: Keys.keychainTokenAccount)) ?? ""
         if keychainToken.isEmpty {
-            let fallback = "sk-lm-AdKehLuj:HHmJ5lABgwMq10hrRgBJ"
+            let fallback = "sk-lm-R2rX4FAS:tUCTmoQwEau74Br4BlHv"
             try? KeychainHelper.save(fallback,
                                      service: Keys.keychainService,
                                      account: Keys.keychainTokenAccount)
