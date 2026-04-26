@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ModelsView: View {
     @EnvironmentObject private var settings: AppSettings
-    @StateObject private var viewModel = DashboardViewModel()
+    @EnvironmentObject private var viewModel: DashboardViewModel
     @State private var searchText: String = ""
     @State private var filter: Filter = .all
 
@@ -58,8 +58,6 @@ struct ModelsView: View {
                 ModelDetailView(model: model, viewModel: viewModel)
             }
         }
-        .task { viewModel.startPolling() }
-        .onDisappear { viewModel.stopPolling() }
     }
 
     // MARK: - Rows

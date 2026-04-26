@@ -85,7 +85,7 @@ struct SettingsView: View {
 
                 Section("Über") {
                     InfoRow(label: "App", value: "LMStats")
-                    InfoRow(label: "Endpoint", value: "/api/v0/models", mono: true)
+                    InfoRow(label: "Endpoint", value: "/v1/models (OpenAI)", mono: true)
                     InfoRow(label: "Version", value: Bundle.main.shortVersion)
                 }
             }

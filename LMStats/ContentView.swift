@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject private var settings: AppSettings
+    @StateObject private var viewModel = DashboardViewModel()
 
     var body: some View {
         TabView {
@@ -17,6 +18,9 @@ struct ContentView: View {
             SettingsView()
                 .tabItem { Label("Einstellungen", systemImage: "gearshape") }
         }
+        .environmentObject(viewModel)
+        .task { viewModel.startPolling() }
+        .onDisappear { viewModel.stopPolling() }
     }
 }
 

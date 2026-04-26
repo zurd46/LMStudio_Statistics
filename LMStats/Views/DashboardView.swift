@@ -2,7 +2,7 @@ import SwiftUI
 
 struct DashboardView: View {
     @EnvironmentObject private var settings: AppSettings
-    @StateObject private var viewModel = DashboardViewModel()
+    @EnvironmentObject private var viewModel: DashboardViewModel
 
     private let columns = [GridItem(.flexible()), GridItem(.flexible())]
 
@@ -60,8 +60,6 @@ struct DashboardView: View {
             }
             .refreshable { await viewModel.refresh() }
         }
-        .task { viewModel.startPolling() }
-        .onDisappear { viewModel.stopPolling() }
     }
 
     // MARK: - Sections

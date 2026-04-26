@@ -2,7 +2,7 @@ import SwiftUI
 
 struct StatsView: View {
     @EnvironmentObject private var settings: AppSettings
-    @StateObject private var viewModel = DashboardViewModel()
+    @EnvironmentObject private var viewModel: DashboardViewModel
 
     var body: some View {
         NavigationStack {
@@ -78,8 +78,6 @@ struct StatsView: View {
             }
             .refreshable { await viewModel.refresh() }
         }
-        .task { viewModel.startPolling() }
-        .onDisappear { viewModel.stopPolling() }
     }
 
     private static let timeFormatter: DateFormatter = {
