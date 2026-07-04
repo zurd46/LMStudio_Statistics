@@ -74,6 +74,8 @@ struct ModelsView: View {
                     if let type = model.type { Text(type.uppercased()) }
                     if let arch = model.arch { Text(arch) }
                     if let quant = model.quantization { Text(quant) }
+                    if let size = model.sizeString { Text(size) }
+                    if let params = model.parametersString { Text("\(params) params") }
                 }
                 .font(.caption2)
                 .foregroundStyle(.secondary)
