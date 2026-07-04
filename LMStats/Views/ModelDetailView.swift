@@ -26,10 +26,19 @@ struct ModelDetailView: View {
                     if let loaded = model.loadedContextLength {
                         InfoRow(label: "Loaded Kontext", value: "\(loaded) Tokens")
                     }
+                    if let size = model.sizeString {
+                        InfoRow(label: "Dateigröße", value: size)
+                    }
+                    if let params = model.parametersString {
+                        InfoRow(label: "Parameter", value: "\(params)")
+                    }
                     if let state = model.state {
                         InfoRow(label: "Status", value: state.capitalized)
                     }
                 }
+
+                // MARK: Token-Nutzung für dieses Modell
+                tokenUsageCard
 
                 if model.isLoaded {
                     benchmarkCard
@@ -73,6 +82,47 @@ struct ModelDetailView: View {
                 }
             }
             Spacer()
+        }
+    }
+
+    // MARK: - Token-Nutzung pro Modell
+
+    @ViewBuilder
+    private var tokenUsageCard: some View {
+        let modelUsage = viewModel.modelUsageBreakdown.first(where: { $0.modelID == model.id })
+        guard let usage = modelUsage else {
+            sectionCard(title: "Token-Nutzung") {
+                Text("Noch keine Token für dieses Modell erfasst.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            return
+        }
+
+        sectionCard(title: "Token-Nutzung") {
+            InfoRow(label: "Tokens gesamt", value: formatCount(usage.totalTokens))
+            InfoRow(label: "Prompt Tokens", value: formatCount(usage.promptTokens))
+            InfoRow(label: "Completion Tokens", value: formatCount(usage.completionTokens))
+            InfoRow(label: "Anfragen", value: "\(usage.requestCount)")
+
+            if usage.bestTokensPerSecond > 0 {
+                InfoRow(label: "Beste Geschwindigkeit",
+                        value: String(format: "%.1f tok/s", usage.bestTokensPerSecond))
+            }
+            if usage.averageTokensPerSecond > 0 {
+                InfoRow(label: "Ø Geschwindigkeit",
+                        value: String(format: "%.1f tok/s", usage.averageTokensPerSecond))
+            }
+            if usage.totalGenerationTimeSec > 0 {
+                InfoRow(label: "Gesamt-Generationszeit",
+                        value: String(format: "%.1f s", usage.totalGenerationTimeSec))
+            }
+            if let first = usage.firstRequestDate {
+                InfoRow(label: "Erste Anfrage", value: Self.dateFormatter.string(from: first))
+            }
+            if let last = usage.lastRequestDate {
+                InfoRow(label: "Letzte Anfrage", value: Self.dateFormatter.string(from: last))
+            }
         }
     }
 
@@ -149,6 +199,50 @@ struct ModelDetailView: View {
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(Color(.secondarySystemBackground))
+        )
+    }
+
+    // MARK: - Helpers
+
+    private func formatCount(_ count: Int) -> String {
+        Self.numberFormatter.string(from: NSNumber(value: count)) ?? "\(count)"
+    }
+
+    private static let numberFormatter: NumberFormatter = {
+        let f = NumberFormatter()
+        f.numberStyle = .decimal
+        return f
+    }()
+
+    private static let dateFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateStyle = .short
+        f.timeStyle = .short
+        return f
+    }()
+}
+
+#Preview {
+    ModelDetailView(model: LMStudioModel.preview, viewModel: DashboardViewModel())
+}
+
+// MARK: - Preview data
+
+private extension LMStudioModel {
+    static var preview: LMStudioModel {
+        LMStudioModel(
+            id: "local-models/mistral-7b-instruct-v0.2.Q4_K_M",
+            object: "model",
+            type: "llm",
+            publisher: "Mistral AI",
+            arch: "llama",
+            compatibilityType: "llama.cpp",
+            quantization: "Q4_K_M",
+            state: "loaded",
+            maxContextLength: 32768,
+            loadedContextLength: 8192,
+            size: 4_294_967_296,
+            parameters: 7_000_000_000
         )
     }
 }
