@@ -127,6 +127,63 @@ struct ChatCompletionResponse: Decodable {
     }
 }
 
+// MARK: - Cumulative token usage (aggregated across all app requests)
+
+/// Aggregated token & throughput statistics accumulated from every chat
+/// completion the app performs. LM Studio's REST API has no server-wide token
+/// counter, so this is the app's own running total (persisted across launches).
+struct TokenUsageStats: Codable, Equatable {
+    var promptTokens: Int = 0
+    var completionTokens: Int = 0
+    var totalTokens: Int = 0
+    var requestCount: Int = 0
+
+    var lastTokensPerSecond: Double = 0
+    var bestTokensPerSecond: Double = 0
+    /// Summed generation time, used to derive an average throughput.
+    var totalGenerationTimeSec: Double = 0
+
+    var firstRequestDate: Date?
+    var lastRequestDate: Date?
+
+    static let empty = TokenUsageStats()
+
+    /// Average tokens/sec weighted by generation time (completion tokens ÷ time).
+    var averageTokensPerSecond: Double {
+        guard totalGenerationTimeSec > 0 else { return 0 }
+        return Double(completionTokens) / totalGenerationTimeSec
+    }
+
+    var averageTokensPerRequest: Double {
+        guard requestCount > 0 else { return 0 }
+        return Double(totalTokens) / Double(requestCount)
+    }
+
+    var hasData: Bool { requestCount > 0 }
+
+    mutating func record(usage: ChatCompletionResponse.Usage?,
+                         stats: ChatCompletionResponse.Stats?,
+                         date: Date) {
+        let prompt = usage?.promptTokens ?? 0
+        let completion = usage?.completionTokens ?? 0
+        promptTokens += prompt
+        completionTokens += completion
+        totalTokens += usage?.totalTokens ?? (prompt + completion)
+
+        if let tps = stats?.tokensPerSecond, tps > 0 {
+            lastTokensPerSecond = tps
+            bestTokensPerSecond = max(bestTokensPerSecond, tps)
+        }
+        if let gen = stats?.generationTimeSec, gen > 0 {
+            totalGenerationTimeSec += gen
+        }
+
+        requestCount += 1
+        if firstRequestDate == nil { firstRequestDate = date }
+        lastRequestDate = date
+    }
+}
+
 // MARK: - Server status derived from reachability
 
 enum ServerStatus: Equatable {

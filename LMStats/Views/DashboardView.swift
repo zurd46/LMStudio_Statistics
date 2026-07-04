@@ -43,6 +43,8 @@ struct DashboardView: View {
                         primaryModelCard(primary)
                     }
 
+                    tokenUsageSection
+
                     loadedModelsSection
                 }
                 .padding()
@@ -145,6 +147,106 @@ struct DashboardView: View {
         }
     }
 
+    private var tokenUsageSection: some View {
+        let stats = viewModel.usageStats
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Token-Nutzung")
+                    .font(.headline)
+                Spacer()
+                if stats.hasData {
+                    Button(role: .destructive) {
+                        viewModel.resetUsageStats()
+                    } label: {
+                        Label("Zurücksetzen", systemImage: "arrow.counterclockwise")
+                            .font(.caption)
+                    }
+                }
+            }
+
+            LazyVGrid(columns: columns, spacing: 12) {
+                StatCard(title: "Tokens gesamt",
+                         value: formatCount(stats.totalTokens),
+                         subtitle: "über \(stats.requestCount) Anfragen",
+                         systemImage: "number.circle",
+                         tint: .pink)
+                StatCard(title: "Prompt Tokens",
+                         value: formatCount(stats.promptTokens),
+                         subtitle: "Eingabe",
+                         systemImage: "arrow.up.circle",
+                         tint: .blue)
+                StatCard(title: "Completion Tokens",
+                         value: formatCount(stats.completionTokens),
+                         subtitle: "Ausgabe",
+                         systemImage: "arrow.down.circle",
+                         tint: .green)
+                StatCard(title: "Anfragen",
+                         value: "\(stats.requestCount)",
+                         subtitle: "Chat/Benchmark",
+                         systemImage: "bolt.horizontal.circle",
+                         tint: .orange)
+            }
+
+            VStack(spacing: 10) {
+                InfoRow(label: "Letzte Geschwindigkeit", value: formatTPS(stats.lastTokensPerSecond))
+                InfoRow(label: "Beste Geschwindigkeit", value: formatTPS(stats.bestTokensPerSecond))
+                InfoRow(label: "Ø Geschwindigkeit", value: formatTPS(stats.averageTokensPerSecond))
+                InfoRow(label: "Ø Tokens / Anfrage",
+                        value: stats.hasData ? formatCount(Int(stats.averageTokensPerRequest.rounded())) : "—")
+                if let first = stats.firstRequestDate {
+                    InfoRow(label: "Erfasst seit", value: Self.dateFormatter.string(from: first))
+                }
+                if let last = stats.lastRequestDate {
+                    InfoRow(label: "Letzte Anfrage", value: Self.dateFormatter.string(from: last))
+                }
+            }
+            .padding(14)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Color(.secondarySystemBackground))
+            )
+
+            if !stats.hasData {
+                Text("Noch keine Tokens erfasst. Starte einen Benchmark, um Verbrauch & Durchsatz zu messen.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+
+            if let primary = viewModel.primaryLoadedModel {
+                Button {
+                    Task { await viewModel.runBenchmark(on: primary) }
+                } label: {
+                    HStack {
+                        if viewModel.isBenchmarking {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Image(systemName: "bolt.fill")
+                        }
+                        Text(viewModel.isBenchmarking
+                             ? "Benchmark läuft…"
+                             : "Benchmark: \(primary.displayName)")
+                            .fontWeight(.semibold)
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(Color.accentColor)
+                    )
+                    .foregroundStyle(.white)
+                }
+                .disabled(viewModel.isBenchmarking)
+
+                if let error = viewModel.benchmarkError {
+                    Text(error)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
+            }
+        }
+    }
+
     private var loadedModelsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Geladene Modelle")
@@ -218,10 +320,32 @@ struct DashboardView: View {
         return "\(count)"
     }
 
+    /// Full grouped count (e.g. "1,234,567") for exact token totals.
+    private func formatCount(_ count: Int) -> String {
+        Self.numberFormatter.string(from: NSNumber(value: count)) ?? "\(count)"
+    }
+
+    private func formatTPS(_ value: Double) -> String {
+        value > 0 ? String(format: "%.1f tok/s", value) : "—"
+    }
+
+    private static let numberFormatter: NumberFormatter = {
+        let f = NumberFormatter()
+        f.numberStyle = .decimal
+        return f
+    }()
+
     private static let timeFormatter: DateFormatter = {
         let f = DateFormatter()
         f.dateStyle = .none
         f.timeStyle = .medium
+        return f
+    }()
+
+    private static let dateFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateStyle = .short
+        f.timeStyle = .short
         return f
     }()
 }

@@ -64,6 +64,31 @@ struct StatsView: View {
                     }
                 }
 
+                Section {
+                    let stats = viewModel.usageStats
+                    InfoRow(label: "Tokens gesamt", value: formatCount(stats.totalTokens))
+                    InfoRow(label: "Prompt Tokens", value: formatCount(stats.promptTokens))
+                    InfoRow(label: "Completion Tokens", value: formatCount(stats.completionTokens))
+                    InfoRow(label: "Anfragen", value: "\(stats.requestCount)")
+                    InfoRow(label: "Beste Geschwindigkeit",
+                            value: stats.bestTokensPerSecond > 0
+                                ? String(format: "%.1f tok/s", stats.bestTokensPerSecond) : "—")
+                    InfoRow(label: "Ø Geschwindigkeit",
+                            value: stats.averageTokensPerSecond > 0
+                                ? String(format: "%.1f tok/s", stats.averageTokensPerSecond) : "—")
+                    if stats.hasData {
+                        Button(role: .destructive) {
+                            viewModel.resetUsageStats()
+                        } label: {
+                            Label("Token-Statistik zurücksetzen", systemImage: "arrow.counterclockwise")
+                        }
+                    }
+                } header: {
+                    Text("Token-Nutzung (kumuliert)")
+                } footer: {
+                    Text("Summiert über alle in der App ausgeführten Anfragen. LM Studio liefert keinen serverweiten Zähler.")
+                }
+
                 Section("Aggregat") {
                     InfoRow(label: "Modelle gesamt", value: "\(viewModel.models.count)")
                     InfoRow(label: "Geladen", value: "\(viewModel.loadedModels.count)")
@@ -79,6 +104,16 @@ struct StatsView: View {
             .refreshable { await viewModel.refresh() }
         }
     }
+
+    private func formatCount(_ count: Int) -> String {
+        Self.numberFormatter.string(from: NSNumber(value: count)) ?? "\(count)"
+    }
+
+    private static let numberFormatter: NumberFormatter = {
+        let f = NumberFormatter()
+        f.numberStyle = .decimal
+        return f
+    }()
 
     private static let timeFormatter: DateFormatter = {
         let f = DateFormatter()

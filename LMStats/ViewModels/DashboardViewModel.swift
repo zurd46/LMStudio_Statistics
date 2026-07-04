@@ -14,13 +14,19 @@ final class DashboardViewModel: ObservableObject {
     @Published private(set) var isBenchmarking: Bool = false
     @Published private(set) var benchmarkError: String?
 
+    /// Running total of tokens & throughput across all app requests (persisted).
+    @Published private(set) var usageStats: TokenUsageStats = .empty
+
     private let settings: AppSettings
     private let service: LMStudioService
     private var pollTask: Task<Void, Never>?
 
+    private static let usageStatsKey = "lmstats.usageStats"
+
     init(settings: AppSettings = .shared, service: LMStudioService = LMStudioService()) {
         self.settings = settings
         self.service = service
+        loadUsageStats()
     }
 
     // MARK: - Derived
@@ -97,10 +103,34 @@ final class DashboardViewModel: ObservableObject {
                                                           bearerToken: settings.bearerToken,
                                                           modelID: model.id)
             self.lastBenchmark = result
+            recordUsage(from: result)
         } catch let error as LMStudioError {
             self.benchmarkError = error.localizedDescription
         } catch {
             self.benchmarkError = error.localizedDescription
         }
+    }
+
+    // MARK: - Token usage tracking
+
+    private func recordUsage(from response: ChatCompletionResponse) {
+        usageStats.record(usage: response.usage, stats: response.stats, date: Date())
+        persistUsageStats()
+    }
+
+    func resetUsageStats() {
+        usageStats = .empty
+        UserDefaults.standard.removeObject(forKey: Self.usageStatsKey)
+    }
+
+    private func loadUsageStats() {
+        guard let data = UserDefaults.standard.data(forKey: Self.usageStatsKey),
+              let stats = try? JSONDecoder().decode(TokenUsageStats.self, from: data) else { return }
+        usageStats = stats
+    }
+
+    private func persistUsageStats() {
+        guard let data = try? JSONEncoder().encode(usageStats) else { return }
+        UserDefaults.standard.set(data, forKey: Self.usageStatsKey)
     }
 }
